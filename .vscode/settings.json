@@ -1,9 +1,18 @@
 {
     "python.testing.pytestEnabled": true,
     "python.testing.unittestEnabled": false,
-    "python.testing.pytestArgs": ["-v"],
+    "python.testing.pytestArgs": [
+        "-v"
+    ],
     "files.exclude": {
         "**/__pycache__": true,
         "**/.pytest_cache": true
-    }
+    },
+    "workbench.editorAssociations": {
+        "**/docs/PANDUAN_*.md": "vscode.markdown.preview.editor",
+        "**/docs/NASKAH_DEMO.md": "vscode.markdown.preview.editor"
+    },
+    "markdown.preview.fontSize": 15,
+    "editor.fontSize": 15,
+    "terminal.integrated.fontSize": 14
 }
