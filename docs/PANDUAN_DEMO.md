@@ -4,7 +4,7 @@
 > - Buka berkas ini dalam mode pratinjau: **Ctrl+K lalu V** (pratinjau muncul di kanan).
 > - Klik tautan seperti [kasir_kantin.py baris 75](../kasir_kantin.py#L75), maka berkasnya terbuka di kiri tepat di baris itu.
 > - Jalankan perintah di terminal bawah (**Ctrl+`**).
-> - Ikuti urutannya dari bagian 1 sampai 8. Satu bagian ±10 menit.
+> - Urutan belajar: bagian 1–3 dengan Kasir dulu, lalu 3B (satu fungsi di semua aplikasi), lalu 4–8. Satu bagian ±10 menit.
 
 Dosen menilai dari dua slide:
 
@@ -192,6 +192,123 @@ Jalankan dulu `python kasir_kantin.py` di terminal dan biarkan keluarannya terli
 - **Contoh:** [kasir_kantin.py baris 88](../kasir_kantin.py#L88) `rupiah(m['harga'])` → `Rp12.000`.
 - **Kenapa tidak pakai `round()`?** `round(2.5)` di Python hasilnya 2 (*banker's rounding*). fplib memakai `int(abs(angka) + 0.5)` agar 2,5 → 3, seperti pembulatan uang biasa ([fplib.py baris 230](../fplib.py#L230)).
 - **Satu-satunya** fungsi yang langsung menerima angka, karena tidak butuh aturan.
+
+---
+
+## 3B. Satu fungsi di semua aplikasi (belajar per fungsi)
+
+Pelajari bagian ini **setelah paham Kasir**. Satu tabel = satu fungsi. Bacanya cukup dengan tiga pertanyaan:
+**datanya apa? aturannya apa? hasilnya muncul di mana?** Alatnya selalu sama, yang berganti hanya isi aturannya.
+
+Tips: jalankan kelima aplikasi sekali (`python jalankan_semua.py`) supaya keluarannya bisa dicocokkan.
+
+### `pipe` — ban berjalan, urutan langkahnya beda-beda
+
+| Aplikasi | Baris | Langkah di ban berjalan | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [64](../kasir_kantin.py#L64) | saring → ambil → urutkan | KERANJANG, subtotal terbesar di atas |
+| Presensi | [57](../presensi_kelas.py#L57) | kelompokkan → ambil isi → ambil rekap | REKAP PER MAHASISWA |
+| Perpus | [89](../perpustakaan_mini.py#L89) | ambil (hitung denda) → saring (denda > 0) → urutkan | DENDA KETERLAMBATAN, Budi Rp8.000 di atas |
+| Keuangan | [58](../keuangan_pribadi.py#L58) | kelompokkan → ambil ringkasan → urutkan total | PENGELUARAN PER KATEGORI, Internet di atas |
+| Nilai | [83](../nilai_mahasiswa.py#L83) | saring (data valid) → ambil (nilai akhir) → urutkan | PERINGKAT, Citra nomor 1 |
+
+**Bedanya:** konsepnya sama (hasil satu langkah jadi masukan langkah berikutnya), yang beda susunan langkahnya.
+
+### `ambil` — cap stempel di setiap data
+
+| Aplikasi | Baris | Aturan (fungsi yang diterapkan) | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [66](../kasir_kantin.py#L66) | `ke_item_keranjang`: pesanan + data menu + subtotal | baris-baris KERANJANG |
+| Presensi | [60](../presensi_kelas.py#L60) | `rekap_satu`: hitung hadir dan persen satu mahasiswa | kolom Hadir dan Persen |
+| Perpus | [90](../perpustakaan_mini.py#L90) | `lengkapi_denda`: hitung hari terlambat dan denda | "8 hari Rp8.000" |
+| Keuangan | [61](../keuangan_pribadi.py#L61) | `ringkas_kategori`: total dan berapa kali | "Makan Rp82.000 (3x)" |
+| Nilai | [85](../nilai_mahasiswa.py#L85) | `lengkapi_nilai`: tambah nilai akhir dan huruf | kolom Akhir dan Huruf |
+
+**Bedanya:** jumlah data tidak berubah (5 masuk → 5 keluar); yang berubah isi tiap datanya.
+
+### `saring` — saringan, yang disaring beda
+
+| Aplikasi | Baris | Syarat (lolos kalau...) | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [70](../kasir_kantin.py#L70) | pesanan punya pesan kesalahan | PESANAN DITOLAK |
+| Presensi | [42](../presensi_kelas.py#L42) | status = "H" (hadir) | Hadir 6/8 |
+| Perpus | [63](../perpustakaan_mini.py#L63) | buku belum dikembalikan | "(belum kembali)" dan sisa stok |
+| Keuangan | [49](../keuangan_pribadi.py#L49) | jenis = "keluar" | total pengeluaran Rp312.000 |
+| Nilai | [121](../nilai_mahasiswa.py#L121) | nilai akhir ≥ batas lulus | "Lulus: 4 dari 5 mahasiswa" |
+
+**Bedanya:** jumlah data bisa berkurang; datanya sendiri tidak diubah.
+
+### `cari` — cari satu yang pertama cocok (3 aplikasi)
+
+| Aplikasi | Baris | Dicari di | Syarat | Muncul di keluaran |
+| --- | --- | --- | --- | --- |
+| Kasir | [48](../kasir_kantin.py#L48) | MENU | kode sama | X99 → "kode menu tidak ditemukan" |
+| Perpus | [60](../perpustakaan_mini.py#L60) | KATALOG | kode sama | B99 → "kode buku tidak ditemukan" |
+| Nilai | [74](../nilai_mahasiswa.py#L74) | TABEL_HURUF | nilai ≥ batas minimal huruf | huruf A, C+, D |
+
+**Bedanya di Nilai:** yang dicari bukan kode, tapi batas huruf pertama yang terlewati. Contoh: 69.30 → batas pertama yang ≤ 69.30 adalah C+. Ini sebabnya "pertama" penting.
+
+### `urutkan` — antre, kuncinya beda
+
+| Aplikasi | Baris | Kunci | Arah | Muncul di keluaran |
+| --- | --- | --- | --- | --- |
+| Kasir | [89](../kasir_kantin.py#L89) | harga | naik | DAFTAR MENU termurah dulu |
+| Perpus | [97](../perpustakaan_mini.py#L97) | (kategori, judul) | naik | katalog rapi per kategori lalu judul |
+| Keuangan | [106](../keuangan_pribadi.py#L106) | tanggal | menurun | RIWAYAT terbaru dulu (2026-11-14) |
+| Nilai | [86](../nilai_mahasiswa.py#L86) | akhir | menurun | Citra 92.00 peringkat 1 |
+
+**Bedanya di Perpus:** kuncinya tuple, artinya urutkan kategori dulu, kalau kategori sama baru urutkan judul (seperti kamus: huruf pertama, lalu huruf kedua).
+
+### `kelompokkan` — memilah ke keranjang (3 aplikasi)
+
+| Aplikasi | Baris | Dikelompokkan per | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Presensi | [58](../presensi_kelas.py#L58) | nim | 5 baris REKAP PER MAHASISWA |
+| Presensi | [65](../presensi_kelas.py#L65) | pertemuan | 8 baris KEHADIRAN PER PERTEMUAN |
+| Perpus | [98](../perpustakaan_mini.py#L98) | kategori | [Data], [Jaringan], [Pemrograman] |
+| Keuangan | [59](../keuangan_pribadi.py#L59) | kategori | Internet, Makan, Kuliah, ... |
+
+**Kenapa tidak di Kasir dan Nilai?** Keduanya tidak butuh pengelompokan; aturannya minimal 3 aplikasi, dan ini sama dengan slide.
+
+### `jumlahkan` — menjumlah, rumusnya beda
+
+| Aplikasi | Baris | Aturan | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [75](../kasir_kantin.py#L75) | harga × qty | TOTAL Rp52.000 |
+| Keuangan | [71](../keuangan_pribadi.py#L71) | nominal | Total pengeluaran Rp312.000 |
+| Nilai | [69](../nilai_mahasiswa.py#L69) | nilai × bobot | Citra: 92×0,3 + 88×0,3 + 95×0,4 = 92.00 |
+
+**Ini contoh dari slide:** satu fungsi, tiga kegunaan. Paling sering ditanya.
+
+### `rata_rata` — rata-rata, yang dirata-rata beda
+
+| Aplikasi | Baris | Aturan | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Presensi | [41](../presensi_kelas.py#L41) | hadir = 100, absen = 0 | Budi 75.0% |
+| Presensi | [98](../presensi_kelas.py#L98) | persen tiap mahasiswa | Rata-rata kehadiran kelas 72.5% |
+| Keuangan | [76](../keuangan_pribadi.py#L76) | nominal pengeluaran | Rata-rata per pengeluaran Rp39.000 |
+| Nilai | [123](../nilai_mahasiswa.py#L123) | nilai akhir | Rata-rata kelas 75.98 |
+
+### `validasi` — satpam, daftar periksanya beda
+
+| Aplikasi | Baris | Aturan yang diperiksa | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [51](../kasir_kantin.py#L51) | kode ada di menu; qty > 0 | "M02 x0: qty harus bilangan bulat > 0" |
+| Perpus | [101](../perpustakaan_mini.py#L101) | kode ada; stok > 0; nama tidak kosong | "Gita B02: DITOLAK - stok buku sedang habis" |
+| Keuangan | [40](../keuangan_pribadi.py#L40) | jenis sah; nominal > 0; kategori tidak kosong | "-Rp5.000: nominal harus lebih dari 0" |
+| Nilai | [57](../nilai_mahasiswa.py#L57) | semua nilai 0–100; total bobot = 1 | "Fajar: ada nilai di luar rentang 0-100" |
+
+**Bedanya:** jumlah aturannya beda (2 atau 3); cara kerjanya sama: kembalikan daftar pesan, kosong = lolos.
+
+### `rupiah` — label harga (3 aplikasi)
+
+| Aplikasi | Baris | Angka yang diformat | Muncul di keluaran |
+| --- | --- | --- | --- |
+| Kasir | [88](../kasir_kantin.py#L88) | harga menu | Rp12.000 |
+| Perpus | [132](../perpustakaan_mini.py#L132) | denda | Rp8.000 |
+| Keuangan | [104](../keuangan_pribadi.py#L104) | nominal transaksi | Rp1.500.000 |
+
+**Kenapa tidak di Presensi dan Nilai?** Keduanya tidak menampilkan uang.
 
 ---
 
