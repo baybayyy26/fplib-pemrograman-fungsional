@@ -100,22 +100,82 @@ Jalankan dulu `python kasir_kantin.py` di terminal dan biarkan keluarannya terli
 | `validasi` | `filter` + `map` | satpam memeriksa syarat masuk | pesanan qty 0 ditolak |
 | `rupiah` | format teks | label harga di toko | 12000 → Rp12.000 |
 
-### 3.1 `pipe` — ban berjalan
+### 3.1 `pipe` — ban berjalan (dibahas tuntas)
 
-- **Definisi:** merangkai beberapa fungsi; hasil fungsi pertama langsung jadi masukan fungsi berikutnya.
-- **Analogi:** ban berjalan pabrik roti: adonan → dicetak → dipanggang → dibungkus.
-- **Kode fplib:** [fplib.py baris 67](../fplib.py#L67) `return lambda data: reduce(lambda hasil, f: f(hasil), langkah, data)`
-- **Contoh:** [kasir_kantin.py baris 64–68](../kasir_kantin.py#L64)
+**1. Definisi.** `pipe` merangkai beberapa fungsi jadi satu alur: hasil fungsi pertama langsung jadi masukan fungsi kedua, dan seterusnya.
 
-  ```python
-  buat_keranjang = pipe(
-      saring(lambda p: not cek_pesanan(p)),   # 1. buang pesanan yang salah
-      ambil(ke_item_keranjang),               # 2. ubah jadi item keranjang
-      urutkan("subtotal", menurun=True),      # 3. subtotal terbesar di atas
-  )
-  ```
+**2. Analogi.** Ban berjalan pabrik: barang lewat mesin 1, mesin 2, mesin 3, lalu keluar jadi produk. `pipe` itu **ban berjalannya**; mesin-mesinnya `saring`, `ambil`, `urutkan`, `kelompokkan`. `pipe` sendiri tidak mengubah data.
 
-- **Bukti:** bagian `KERANJANG (subtotal terbesar dulu)`: Nasi Goreng Rp24.000 paling atas.
+**3. Isi kodenya dibedah.** [fplib.py baris 54](../fplib.py#L54) dan [baris 67](../fplib.py#L67):
+
+```python
+def pipe(*langkah):                                                        # baris 54
+    return lambda data: reduce(lambda hasil, f: f(hasil), langkah, data)  # baris 67
+#          └── A ──────┘ └ B ┘ └──────── C ────────────┘  └── D ──┘ └ E ┘
+```
+
+| Potong | Kode | Artinya |
+| --- | --- | --- |
+| A | `lambda data:` | `pipe` belum bekerja; ia mengembalikan "ban berjalan" yang menunggu data |
+| B | `reduce(...)` | alat Python yang menjalankan sesuatu berulang sambil membawa hasil sebelumnya |
+| C | `lambda hasil, f: f(hasil)` | kerja tiap putaran: jalankan fungsi `f` pada hasil terakhir |
+| D | `langkah` | daftar fungsinya, urut dari pertama sampai terakhir (dikumpulkan oleh `*langkah`) |
+| E | `data` | nilai awal |
+
+Contoh angka: `pipe(tambah1, kali2)(3)` dengan `tambah1 = lambda x: x + 1` dan `kali2 = lambda x: x * 2`.
+
+| Putaran | `hasil` dibawa | `f` | `f(hasil)` | Hasil baru |
+| --- | --- | --- | --- | --- |
+| awal | 3 (dari `data`) | — | — | 3 |
+| 1 | 3 | tambah1 (fungsi pertama) | 3 + 1 | 4 |
+| 2 | 4 | kali2 (fungsi kedua) | 4 × 2 | **8** |
+
+Hasil putaran 1 (4) jadi bahan putaran 2. `pipe(f, g, h)(data)` = `h(g(f(data)))`, tapi dibaca urut kiri ke kanan.
+
+Kalau `reduce` masih asing, ini versi `for` yang artinya sama persis:
+
+```python
+def pipe(*langkah):
+    def jalankan(data):
+        hasil = data              # E: mulai dari data
+        for f in langkah:         # D: ambil fungsi satu per satu
+            hasil = f(hasil)      # C: jalankan pada hasil terakhir
+        return hasil
+    return jalankan               # A: kembalikan ban berjalannya
+```
+
+**4. Cara pakai: rakit dulu, jalankan belakangan.** [kasir_kantin.py baris 64–68](../kasir_kantin.py#L64) merakit, [baris 99](../kasir_kantin.py#L99) menjalankan:
+
+```python
+buat_keranjang = pipe(
+    saring(lambda p: not cek_pesanan(p)),   # fungsi pertama: buang pesanan salah
+    ambil(ke_item_keranjang),               # fungsi kedua: lengkapi nama, harga, subtotal
+    urutkan("subtotal", menurun=True),      # fungsi ketiga: subtotal terbesar di atas
+)
+keranjang = buat_keranjang(pesanan)         # data = 6 pesanan
+```
+
+| Putaran | `hasil` dibawa | `f` | Hasil baru |
+| --- | --- | --- | --- |
+| awal | 6 pesanan | — | 6 pesanan |
+| 1 | 6 pesanan | `saring` | 4 pesanan benar (M02 dan X99 tertahan) |
+| 2 | 4 pesanan benar | `ambil` | 4 item lengkap, misal M01×2 → Nasi Goreng, subtotal 24.000 |
+| 3 | 4 item lengkap | `urutkan` | Nasi Goreng 24.000, Ayam Geprek 13.000, Es Teh 9.000, Kopi Susu 6.000 |
+
+Bukti di layar: bagian `KERANJANG (subtotal terbesar dulu)`.
+
+**5. Di matriks (5 aplikasi).** Yang beda hanya susunan mesinnya. Polanya hampir selalu: pilih/kelompokkan → olah tiap data → susun urutan. Tabel lengkapnya di bagian 3B.
+
+**6. Kalimat ke dosen.**
+
+> "`pipe` merangkai beberapa fungsi jadi satu alur seperti ban berjalan. Di fplib baris 67 isinya `reduce`: mulai dari data, fungsi pertama dijalankan, hasilnya diberikan ke fungsi kedua, dan seterusnya. Di Kasir baris 64 sampai 68 langkahnya `saring` membuang pesanan salah, `ambil` melengkapi nama dan subtotal, `urutkan` menyusun dari subtotal terbesar. Hasilnya bagian KERANJANG ini."
+
+**7. Pertanyaan jebakan.**
+
+- *Kenapa tidak berlapis saja?* Bisa, tapi jadi `urutkan(...)(ambil(...)(saring(...)(data)))` yang dibaca dari dalam ke luar.
+- *Urutan langkah boleh ditukar?* Tidak sembarangan. Di Kasir `saring` harus sebelum `ambil`, karena `ambil` mencari menu dari kodenya; X99 yang belum dibuang membuat menunya tidak ketemu. Di Perpus [baris 96](../perpustakaan_mini.py#L96) justru `urutkan` dulu baru `kelompokkan`, supaya isi tiap kategori sudah urut judul.
+- *`pipe()` tanpa langkah?* Data dikembalikan apa adanya (diuji di pytest).
+- *Mengubah data asli?* Tidak; semua langkahnya membuat list baru.
 
 ### 3.2 `ambil` — cap stempel
 
@@ -126,10 +186,20 @@ Jalankan dulu `python kasir_kantin.py` di terminal dan biarkan keluarannya terli
 
 ### 3.3 `saring` — saringan teh
 
-- **Definisi:** menyimpan hanya elemen yang lolos syarat; sisanya dibuang.
+- **Definisi:** menyimpan hanya elemen yang syaratnya bernilai True; sisanya ditahan.
 - **Analogi:** saringan teh: air lolos, ampas tertahan.
-- **Contoh:** [kasir_kantin.py baris 70](../kasir_kantin.py#L70) `saring(lambda p: bool(cek_pesanan(p)))`: ambil pesanan yang punya pesan kesalahan.
-- **Bukti:** `PESANAN DITOLAK` hanya berisi M02 x0 dan X99 x1.
+- **Contoh:** [kasir_kantin.py baris 65](../kasir_kantin.py#L65) `saring(lambda p: not cek_pesanan(p))`.
+- **Yang diloloskan pesanan yang BENAR.** `cek_pesanan(p)` (hasil `validasi`) mengembalikan daftar kesalahan. Di Python list kosong dianggap False, list berisi dianggap True, lalu `not` membalikkannya:
+
+  | Pesanan | `cek_pesanan(p)` | `not cek_pesanan(p)` | Lolos? |
+  | --- | --- | --- | --- |
+  | M01 × 2 | `[]` → False | True | ya, ke keranjang |
+  | M02 × 0 | `["qty harus ..."]` → True | False | ditahan |
+  | X99 × 1 | `["kode menu ..."]` → True | False | ditahan |
+
+  Analogi satpam: catatan pelanggaran kosong = boleh masuk.
+- **Alat sama, syarat dibalik:** [baris 70](../kasir_kantin.py#L70) `saring(lambda p: bool(cek_pesanan(p)))` meloloskan yang SALAH → bagian `PESANAN DITOLAK` (M02 x0 dan X99 x1).
+- **Kalimat ke dosen:** "`saring` memilih data yang memenuhi syarat, mirip `filter`. Di Kasir baris 65 syaratnya `not cek_pesanan(p)`, jadi hanya pesanan tanpa kesalahan yang lolos ke keranjang. Yang salah, M02 dan X99, diambil `saring` di baris 70 dengan syarat kebalikannya dan tampil di PESANAN DITOLAK."
 
 ### 3.4 `cari` — mencari satu nama di daftar absen
 
